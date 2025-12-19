@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parole Meravigliose</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+            max-height: 98vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 26px;
+        }
+
+        .level-info {
+            text-align: center;
+            margin-bottom: 12px;
+            padding: 10px;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border-radius: 10px;
+            font-weight: bold;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .word-slots {
+            background: linear-gradient(135deg, #a8e063 0%, #56ab2f 100%);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            min-height: 120px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .slot-row {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .letter-slot {
+            width: 32px;
+            height: 40px;
+            background: white;
+            border: 2px solid rgba(255,255,255,0.5);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            transition: all 0.3s;
+        }
+
+        .letter-slot.filled {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #764ba2;
+            animation: fillSlot 0.3s;
+        }
+
+        @keyframes fillSlot {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .letter-slot.found {
+            background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%);
+            color: white;
+            border-color: #ffa500;
+        }
+
+        .current-word {
+            background: white;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid #667eea;
+        }
+
+        .current-word-text {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+            letter-spacing: 3px;
+        }
+
+        .circle-container {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            margin: 0 auto 20px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 50%;
+        }
+
+        .letter-circle {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: bold;
+            color: white;
+            position: absolute;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            user-select: none;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+        }
+
+        .letter-circle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .letter-circle.selected {
+            background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%);
+            transform: scale(1.15);
+            box-shadow: 0 8px 25px rgba(255, 215, 0, 0.6);
+        }
+
+        .connection-line {
+            position: absolute;
+            background: linear-gradient(90deg, #ffd700 0%, #ffa500 100%);
+            height: 6px;
+            border-radius: 3px;
+            transform-origin: left center;
+            pointer-events: none;
+            z-index: 5;
+            box-shadow: 0 2px 8px rgba(255, 215, 0, 0.4);
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #a8e063 0%, #56ab2f 100%);
+            color: white;
+        }
+
+        .btn-shuffle {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-hint {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            color: #333;
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .message {
+            text-align: center;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            min-height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .message.success {
+            background: linear-gradient(135deg, #a8e063 0%, #56ab2f 100%);
+            color: white;
+        }
+
+        .message.error {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .message.info {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            color: #333;
+        }
+
+        .message:has(.level-complete) {
+            min-height: auto;
+            display: block;
+            padding: 0;
+        }
+
+        .level-complete {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .level-complete h2 {
+            font-size: 32px;
+            margin-bottom: 15px;
+        }
+
+        .level-complete-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .level-complete-stat {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .level-complete-stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .level-complete-stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .extra-words {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .extra-words-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .extra-words-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .extra-word {
+            background: linear-gradient(135deg, #ffd700 0%, #ffa500 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 500px) {
+            h1 {
+                font-size: 24px;
+            }
+
+            .circle-container {
+                width: 280px;
+                height: 280px;
+            }
+
+            .letter-circle {
+                width: 60px;
+                height: 60px;
+                font-size: 24px;
+            }
+
+            .current-word-text {
+                font-size: 26px;
+            }
+
+            .letter-slot {
+                width: 30px;
+                height: 40px;
+                font-size: 20px;
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+            }
+
+            button {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>✨ Parole Meravigliose</h1>
+
+        <div class="level-info" id="levelInfo">
+            Livello 1 - Trova 4 parole!
+        </div>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-label">Livello</div>
+                <div class="stat-value" id="level">1</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Punteggio</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Bonus</div>
+                <div class="stat-value" id="bonus">0</div>
+            </div>
+        </div>
+
+        <div class="extra-words" id="extraWordsPanel" style="display: none;">
+            <div class="extra-words-title">🌟 Parole Bonus Trovate!</div>
+            <div class="extra-words-list" id="extraWordsList"></div>
+        </div>
+
+        <div class="word-slots" id="wordSlots"></div>
+
+        <div class="current-word">
+            <div class="current-word-text" id="currentWord">-</div>
+        </div>
+
+        <div class="circle-container" id="circleContainer">
+            <svg id="connectionSvg" style="position: absolute; width: 100%; height: 100%; pointer-events: none; z-index: 5;">
+            </svg>
+        </div>
+
+        <div class="controls">
+            <button class="btn-submit" onclick="submitWord()">✓ Conferma</button>
+            <button class="btn-clear" onclick="clearSelection()">✗ Cancella</button>
+            <button class="btn-shuffle" onclick="shuffleLetters()">🔄 Mescola</button>
+            <button class="btn-hint" onclick="useHint()" id="hintBtn">💡 Aiuto (3)</button>
+        </div>
+
+        <div class="message" id="message"></div>
+    </div>
+
+    <script>
+       
+        // --- SISTEMA DI SICUREZZA (Mostra errori a video) ---
+        window.onerror = function(msg, url, line) {
+            alert("ERRORE SCRIPT: " + msg + "\nRiga: " + line);
+            return false;
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log("Gioco avviato...");
+            initGame();
+        });
+
+        // --- 1. DIZIONARIO (Formato sicuro Array) ---
+        // Qui ho messo le parole essenziali per i livelli.
+        // Puoi aggiungere tutte le parole che vuoi dentro le parentesi quadre, tra virgolette.
+        const paroleLista = [
+            "CARE", "CERA", "ACRE", "ARCE",
+            "SALE", "LESA", "ALEE",
+            "SANO", "NASO",
+            "RETE", "TERE",
+            "MARE", "RAME", "ARME", "REMA",
+            "PASTO", "TOPA", "POSA", "SOPA", "POST", "STOP",
+            "CANTO", "CONTA", "TANTO",
+            "SORTA", "ASTRO", "ROSTA", "SARTO", "TASO",
+            "FORTE", "FETO",
+            "PRATO", "PORTA", "TORTA", "ROTTA", "TROTA", "RATTO",
+            "PAROLE", "OPERA", "APRE", "PALE", "PELO", "PERA", "REAL", "ROPE",
+            "TRISTE", "RESTI", "TEST", "TESI", "RETI",
+            "GRANDE", "GRANE", "ARDE", "DARE",
+            "FIORE", "FIERO", "FORI", "EROI",
+            "CORSE", "EROS", "COSE",
+            "TESORO", "RESTO", "TORSO", "SERTO", "SORTE", "ESTRO",
+            "REGALO", "GALE", "LEGA", "REAL", "GORE", "GOLA",
+            "BIANCO", "BACIO", "BACO", "BAIO", "BOIA", "CIBO",
+            "CHIAVE", "CAVE",
+            "CENTRO", "CONTE", "CERTO", "CENTO",
+            "MAESTRO", "MARTE", "MESTO",
+            "LETTERA", "LATTE", "RETE",
+            "SENTIRE", "SENTI", "RESTI",
+            "FORTUNA", "TURNO",
+            "PARTIRE", "PARTI",
+            "STUDIARE", "STUDI",
+            "FAMIGLIA", "FIGLIA", "MAGLIA", "FILA", "GALA",
+            "GIARDINO", "GIORNO", "GRIDO",
+            "CANTARE", "CANTA", "CARNE",
+            "MONTAGNA", "MONTA", "MAGNA",
+            "CASA", "COSA", "CANE", "GATTO", "POLLO"
+        ];
+
+        // Creiamo il Set per la ricerca veloce
+        const dizionario = new Set(paroleLista);
+
+        // --- 2. CONFIGURAZIONE LIVELLI ---
+        // Basta inserire le lettere, il gioco calcola le parole da solo.
+        const levels = [
+            { letters: 'CARE' },
+            { letters: 'SALE' },
+            { letters: 'SANO' },
+            { letters: 'RETE' },
+            { letters: 'MARE' },
+            { letters: 'PASTO' },
+            { letters: 'CANTO' },
+            { letters: 'SORTA' },
+            { letters: 'FORTE' },
+            { letters: 'PRATO' },
+            { letters: 'PAROLE' },
+            { letters: 'TRISTE' },
+            { letters: 'GRANDE' },
+            { letters: 'FIORE' },
+            { letters: 'CORSE' },
+            { letters: 'TESORO' },
+            { letters: 'REGALO' },
+            { letters: 'BIANCO' },
+            { letters: 'CHIAVE' },
+            { letters: 'CENTRO' },
+            { letters: 'MAESTRO' },
+            { letters: 'LETTERA' },
+            { letters: 'SENTIRE' },
+            { letters: 'FORTUNA' },
+            { letters: 'PARTIRE' },
+            { letters: 'STUDIARE' },
+            { letters: 'FAMIGLIA' },
+            { letters: 'GIARDINO' },
+            { letters: 'CANTARE' },
+            { letters: 'MONTAGNA' }
+        ];
+
+        // --- VARIABILI GLOBALI ---
+        let currentLevel = 0;
+        let letters = [];
+        let targetWords = [];
+        let extraWords = [];
+        let foundWords = new Set();
+        let foundExtraWords = new Set();
+        let selectedLetters = [];
+        let score = 0;
+        let bonusScore = 0;
+        let hintsRemaining = 3;
+        let letterPositions = [];
+        let messageTimeout = null;
+
+        // --- MOTORE LOGICO (Check Anagrammi) ---
+        
+        function checkPossibile(serbatoio, parola) {
+            // Crea una copia delle lettere disponibili per non rovinare l'originale
+            let lettereDisponibili = serbatoio.split('');
+            
+            for (let i = 0; i < parola.length; i++) {
+                let lettera = parola[i];
+                let index = lettereDisponibili.indexOf(lettera);
+                
+                if (index === -1) {
+                    return false; // Lettera non trovata
+                }
+                // Rimuovi la lettera usata per non usarla due volte
+                lettereDisponibili.splice(index, 1);
+            }
+            return true;
+        }
+
+        function generaSoluzioni(lettereLivello) {
+            const trovate = [];
+            const extra = [];
+            
+            dizionario.forEach(parola => {
+                // Filtro 1: Lunghezza minima 3
+                if (parola.length < 3) return;
+                
+                // Filtro 2: Deve essere fattibile con le lettere del livello
+                if (checkPossibile(lettereLivello, parola)) {
+                    trovate.push(parola);
+                }
+            });
+
+            // Ordina: prima le più corte, poi alfabetico
+            return {
+                words: trovate.sort((a, b) => a.length - b.length || a.localeCompare(b)),
+                extraWords: extra
+            };
+        }
+
+        // --- FUNZIONI DI GIOCO ---
+
+        function initGame() {
+            try {
+                loadLevel(currentLevel);
+            } catch (e) {
+                alert("Errore in initGame: " + e.message);
+            }
+        }
+
+        function loadLevel(levelIndex) {
+            if (levelIndex >= levels.length) {
+                gameComplete();
+                return;
+            }
+
+            const levelConfig = levels[levelIndex];
+            
+            // Generazione Automatica
+            const soluzioni = generaSoluzioni(levelConfig.letters);
+            
+            // Verifica di sicurezza: se non trova parole, avvisa
+            if (soluzioni.words.length === 0) {
+                console.warn("ATTENZIONE: Nessuna parola trovata per le lettere " + levelConfig.letters);
+                // Aggiungiamo la parola stessa come fallback per non rompere il gioco
+                soluzioni.words.push(levelConfig.letters);
+            }
+
+            letters = levelConfig.letters.split('');
+            targetWords = soluzioni.words;
+            extraWords = soluzioni.extraWords;
+            
+            foundWords = new Set();
+            foundExtraWords = new Set();
+            selectedLetters = [];
+
+            // Aggiorna UI testo
+            document.getElementById('level').textContent = levelIndex + 1;
+            document.getElementById('levelInfo').textContent = `Livello ${levelIndex + 1} - Trova ${targetWords.length} parole!`;
+            document.getElementById('message').textContent = '';
+            document.getElementById('message').className = 'message';
+            document.getElementById('extraWordsPanel').style.display = 'none';
+            document.getElementById('extraWordsList').innerHTML = '';
+
+            renderWordSlots();
+            renderLetterCircle();
+            updateDisplay();
+        }
+
+        function renderWordSlots() {
+            const slotsContainer = document.getElementById('wordSlots');
+            slotsContainer.innerHTML = '';
+
+            targetWords.forEach(word => {
+                const row = document.createElement('div');
+                row.className = 'slot-row';
+                row.dataset.word = word;
+
+                for (let i = 0; i < word.length; i++) {
+                    const slot = document.createElement('div');
+                    slot.className = 'letter-slot';
+                    slot.dataset.index = i;
+                    row.appendChild(slot);
+                }
+                slotsContainer.appendChild(row);
+            });
+        }
+
+        function renderLetterCircle() {
+            const container = document.getElementById('circleContainer');
+            const circleRadius = 110;
+            const centerX = 160;
+            const centerY = 160;
+            const angleStep = (2 * Math.PI) / letters.length;
+
+            const existingLetters = container.querySelectorAll('.letter-circle');
+            existingLetters.forEach(el => el.remove());
+
+            letterPositions = [];
+
+            letters.forEach((letter, index) => {
+                const angle = angleStep * index - Math.PI / 2;
+                const x = centerX + circleRadius * Math.cos(angle);
+                const y = centerY + circleRadius * Math.sin(angle);
+
+                const letterEl = document.createElement('div');
+                letterEl.className = 'letter-circle';
+                letterEl.textContent = letter;
+                letterEl.style.left = x + 'px';
+                letterEl.style.top = y + 'px';
+                letterEl.dataset.index = index;
+                letterEl.dataset.letter = letter;
+
+                // Eventi Mouse/Touch
+                letterEl.addEventListener('mousedown', handleInputStart);
+                letterEl.addEventListener('touchstart', handleInputStart, {passive: false});
+
+                container.appendChild(letterEl);
+                letterPositions.push({ x, y, element: letterEl });
+            });
+
+            // Pulizia vecchi listener globali
+            document.removeEventListener('mousemove', handleInputMove);
+            document.removeEventListener('mouseup', handleInputEnd);
+            document.removeEventListener('touchmove', handleInputMove);
+            document.removeEventListener('touchend', handleInputEnd);
+            
+            // Aggiunta nuovi listener
+            document.addEventListener('mousemove', handleInputMove);
+            document.addEventListener('mouseup', handleInputEnd);
+            document.addEventListener('touchmove', handleInputMove, {passive: false});
+            document.addEventListener('touchend', handleInputEnd);
+        }
+
+        // --- GESTIONE INPUT (Touch & Mouse) ---
+        
+        function handleInputStart(e) {
+            e.preventDefault();
+            const target = e.target.closest('.letter-circle');
+            if(!target) return;
+            const index = parseInt(target.dataset.index);
+            startSelection(index);
+        }
+
+        function handleInputMove(e) {
+            if (selectedLetters.length === 0) return;
+            
+            let clientX, clientY;
+            if(e.type.includes('touch')) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+
+            const target = document.elementFromPoint(clientX, clientY);
+            if (target && target.classList.contains('letter-circle')) {
+                const index = parseInt(target.dataset.index);
+                addToSelection(index);
+            }
+            drawConnections();
+        }
+
+        function handleInputEnd(e) {
+            if (selectedLetters.length > 0) {
+                checkWord();
+            }
+        }
+
+        function startSelection(index) {
+            selectedLetters = [index];
+            letterPositions[index].element.classList.add('selected');
+            updateDisplay();
+        }
+
+        function addToSelection(index) {
+            if (selectedLetters.includes(index)) return;
+            selectedLetters.push(index);
+            letterPositions[index].element.classList.add('selected');
+            updateDisplay();
+        }
+
+        function drawConnections() {
+            const svg = document.getElementById('connectionSvg');
+            svg.innerHTML = ''; 
+
+            // Defs per gradiente
+            const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+            const gradient = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+            gradient.setAttribute('id', 'lineGradient');
+            gradient.innerHTML = `<stop offset="0%" stop-color="#ffd700"/><stop offset="100%" stop-color="#ffa500"/>`;
+            defs.appendChild(gradient);
+            svg.appendChild(defs);
+
+            for (let i = 0; i < selectedLetters.length - 1; i++) {
+                const from = letterPositions[selectedLetters[i]];
+                const to = letterPositions[selectedLetters[i + 1]];
+
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', from.x);
+                line.setAttribute('y1', from.y);
+                line.setAttribute('x2', to.x);
+                line.setAttribute('y2', to.y);
+                line.setAttribute('stroke', 'url(#lineGradient)');
+                line.setAttribute('stroke-width', '8');
+                line.setAttribute('stroke-linecap', 'round');
+                svg.appendChild(line);
+            }
+        }
+
+        function clearSelection() {
+            selectedLetters.forEach(index => {
+                if(letterPositions[index]) {
+                    letterPositions[index].element.classList.remove('selected');
+                }
+            });
+            selectedLetters = [];
+            document.getElementById('connectionSvg').innerHTML = '';
+            updateDisplay();
+        }
+
+        function checkWord() {
+            if (selectedLetters.length < 2) {
+                clearSelection();
+                return;
+            }
+
+            const word = selectedLetters.map(i => letters[i]).join('');
+            
+            if (targetWords.includes(word)) {
+                if (!foundWords.has(word)) {
+                    foundWord(word);
+                } else {
+                    showMessage('Già trovata!', 'info');
+                }
+            } else if (dizionario.has(word)) {
+                showMessage('Parola valida ma non nel cruciverba', 'info');
+            } else {
+                showMessage('Parola inesistente', 'error');
+            }
+
+            clearSelection();
+        }
+
+        function foundWord(word) {
+            foundWords.add(word);
+            
+            const rows = document.querySelectorAll('.slot-row');
+            rows.forEach(row => {
+                if (row.dataset.word === word) {
+                    const slots = row.querySelectorAll('.letter-slot');
+                    word.split('').forEach((letter, index) => {
+                        setTimeout(() => {
+                            slots[index].textContent = letter;
+                            slots[index].classList.add('filled');
+                        }, index * 80);
+                    });
+                }
+            });
+
+            const points = word.length * 10;
+            score += points;
+            showMessage(`Bravo! ${word}`, 'success');
+            updateDisplay();
+
+            if (foundWords.size === targetWords.length) {
+                setTimeout(levelComplete, 1000);
+            }
+        }
+
+        function submitWord() { checkWord(); }
+        
+        function shuffleLetters() {
+            for (let i = letters.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [letters[i], letters[j]] = [letters[j], letters[i]];
+            }
+            renderLetterCircle();
+            showMessage('Mescolato!', 'info');
+        }
+
+        function useHint() {
+            if (hintsRemaining <= 0) return;
+            const missingWord = targetWords.find(w => !foundWords.has(w));
+            if (!missingWord) return;
+
+            const letterToFind = missingWord[0];
+            let foundInCircle = false;
+            letterPositions.forEach((pos, idx) => {
+                if(letters[idx] === letterToFind && !foundInCircle) {
+                    pos.element.style.transform = "scale(1.5)";
+                    pos.element.style.background = "#fff";
+                    pos.element.style.color = "#333";
+                    setTimeout(() => {
+                        pos.element.style.transform = "";
+                        pos.element.style.background = "";
+                        pos.element.style.color = "";
+                    }, 1000);
+                    foundInCircle = true;
+                }
+            });
+
+            hintsRemaining--;
+            document.getElementById('hintBtn').textContent = `💡 Aiuto (${hintsRemaining})`;
+            if(hintsRemaining === 0) document.getElementById('hintBtn').disabled = true;
+            showMessage(`Cerca una parola con la ${letterToFind}...`, 'info');
+        }
+
+        function updateDisplay() {
+            const word = selectedLetters.map(i => letters[i]).join('');
+            document.getElementById('currentWord').textContent = word || '-';
+            document.getElementById('score').textContent = score;
+            document.getElementById('bonus').textContent = bonusScore;
+        }
+
+        function levelComplete() {
+            // 1. BLOCCO DI SICUREZZA: Ferma i timer precedenti!
+            // Se c'è un messaggio "Bravo!" che sta per sparire, bloccalo.
+            if (messageTimeout) {
+                clearTimeout(messageTimeout);
+                messageTimeout = null;
+            }
+
+            // 2. Nascondi l'interfaccia di gioco
+            document.querySelector('.controls').style.display = 'none';
+            document.getElementById('circleContainer').style.display = 'none';
+            document.querySelector('.current-word').style.display = 'none';
+            
+            // 3. Mostra la schermata di vittoria
+            const messageEl = document.getElementById('message');
+            messageEl.innerHTML = `
+                <div class="level-complete">
+                    <h2>🎉 Livello Completato!</h2>
+                    <div class="level-complete-stats">
+                        <div class="level-complete-stat">
+                            <div class="level-complete-stat-label">Parole Trovate</div>
+                            <div class="level-complete-stat-value">${foundWords.size}</div>
+                        </div>
+                        <div class="level-complete-stat">
+                            <div class="level-complete-stat-label">Punteggio</div>
+                            <div class="level-complete-stat-value">${score}</div>
+                        </div>
+                    </div>
+                    <button onclick="nextLevel()" style="margin-top:20px; width:100%; padding:15px; border-radius:10px; border:none; background:white; color:#667eea; font-weight:bold; cursor:pointer; font-size:16px;">
+                        Avanti ▶
+                    </button>
+                </div>
+            `;
+            // Rimuovi eventuali classi di colore (verde/rosso) lasciando solo il contenitore neutro
+            messageEl.className = 'message'; 
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            document.querySelector('.controls').style.display = 'grid';
+            document.getElementById('circleContainer').style.display = 'block';
+            document.querySelector('.current-word').style.display = 'flex';
+            loadLevel(currentLevel);
+        }
+
+        function gameComplete() {
+            document.getElementById('message').innerHTML = `
+                <div class="level-complete">
+                    <h2>👑 Gioco Finito!</h2>
+                    <button onclick="restartGame()" style="margin-top:20px; width:100%; padding:15px;">Ricomincia</button>
+                </div>
+            `;
+        }
+
+        function restartGame() {
+            currentLevel = 0;
+            score = 0;
+            bonusScore = 0;
+            hintsRemaining = 3;
+            document.getElementById('hintBtn').disabled = false;
+            document.getElementById('hintBtn').textContent = `💡 Aiuto (3)`;
+            loadLevel(currentLevel);
+        }
+
+        function showMessage(text, type) {
+            if (messageTimeout) clearTimeout(messageTimeout);
+            const el = document.getElementById('message');
+            el.textContent = text;
+            el.className = `message ${type}`;
+            if(type !== 'level-complete') {
+                messageTimeout = setTimeout(() => {
+                    el.textContent = '';
+                    el.className = 'message';
+                }, 2000);
+            }
+        }
+    </script>
+    
+</body>
+</html>
